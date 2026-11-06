@@ -8,6 +8,71 @@ const credentials = process.env.GAASD_STATISTICS_CREDENTIALS
   : { username: "qa", password: "local-test-only" };
 test.use({ httpCredentials: { ...credentials, send: "always" } });
 
+test("development workstations expand and collapse across refreshes", async ({
+  page,
+}, info) => {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/status1");
+  const section = page.getByRole("region", { name: "开发机器", exact: true });
+  const toggle = section.locator("#dev-hosts-toggle");
+  const visibleCards = section.locator(".fleet-card:visible");
+  const summary = page.locator("#fleet-summary");
+  await expect(section.locator(".fleet-card")).toHaveCount(5);
+  await expect(visibleCards).toHaveCount(2);
+  await expect(visibleCards.locator("h3")).toHaveText([
+    "研究院办公室 · Ubuntu 3060 Ti",
+    "清华办公室 · RTX PRO 6000 · 01",
+  ]);
+  await expect(toggle).toHaveText("展开");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await page.locator("#pause").click();
+  const totals = await summary.innerText();
+  await mkdir("work/fleet-screenshots", { recursive: true });
+  await section.screenshot({
+    path: `work/fleet-screenshots/${info.project.name}-dev-collapsed.png`,
+  });
+  await toggle.click();
+  await expect(toggle).toHaveText("隐藏");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(visibleCards).toHaveCount(5);
+  expect(await summary.innerText()).toBe(totals);
+  for (const id of ["02", "03", "04"]) {
+    await expect(
+      section.locator(`[data-host="pro6000-${id}"] a`),
+    ).toHaveAttribute("href", `/status5?server=pro6000-${id}`);
+  }
+  await section.screenshot({
+    path: `work/fleet-screenshots/${info.project.name}-dev-expanded.png`,
+  });
+  const refresh = async () => {
+    const response = page.waitForResponse("**/status1/api/overview");
+    await page.locator("#refresh").click();
+    expect((await response).ok()).toBe(true);
+    await expect(page.locator("#refresh")).toBeEnabled();
+  };
+  await refresh();
+  await expect(visibleCards).toHaveCount(5);
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  await expect(visibleCards).toHaveCount(2);
+  await expect(toggle).toHaveText("展开");
+  await refresh();
+  await expect(visibleCards).toHaveCount(2);
+  await toggle.focus();
+  await page.keyboard.press("Space");
+  await expect(visibleCards).toHaveCount(5);
+  await page.reload();
+  await expect(visibleCards).toHaveCount(2);
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    ),
+  ).toBe(false);
+  expect(errors).toEqual([]);
+});
+
 test("fleet overview, workstation details, separate GPU histories and shared login", async ({
   page,
   browser,

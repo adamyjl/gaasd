@@ -35,6 +35,17 @@
   font-size: 22px;
   margin: 0;
 }
+.fleet-heading-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+#dev-hosts-toggle {
+  padding: 6px 12px;
+  color: #c9f34a;
+  font-size: 13px;
+}
 .fleet-heading p,
 .fleet-explanation p {
   color: #aaa;

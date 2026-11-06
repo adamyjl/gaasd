@@ -1,4 +1,16 @@
 const $ = (id) => document.getElementById(id);
+const collapsibleWorkstations = new Set([
+  "pro6000-02",
+  "pro6000-03",
+  "pro6000-04",
+]);
+function updateDevVisibility() {
+  const expanded =
+    $("dev-hosts-toggle").getAttribute("aria-expanded") === "true";
+  for (const host of $("dev-hosts").children) {
+    host.hidden = !expanded && collapsibleWorkstations.has(host.dataset.host);
+  }
+}
 const n = (value, digits = 1) =>
   Number.isFinite(value)
     ? value.toLocaleString("zh-CN", { maximumFractionDigits: digits })
@@ -323,6 +335,7 @@ function render(data) {
     );
     $(id).replaceChildren(...hosts.map(card));
   }
+  updateDevVisibility();
   $("fleet-counts").textContent = groupCounts.join(" · ");
   $("updated").textContent = `汇总于 ${date(data.generated_at)}`;
   $("live-state").textContent = paused
@@ -378,6 +391,13 @@ async function refresh() {
     schedule();
   }
 }
+$("dev-hosts-toggle").addEventListener("click", () => {
+  const toggle = $("dev-hosts-toggle");
+  const expanded = toggle.getAttribute("aria-expanded") !== "true";
+  toggle.setAttribute("aria-expanded", String(expanded));
+  toggle.textContent = expanded ? "隐藏" : "展开";
+  updateDevVisibility();
+});
 $("refresh").addEventListener("click", refresh);
 $("interval").addEventListener("change", schedule);
 $("pause").addEventListener("click", () => {
