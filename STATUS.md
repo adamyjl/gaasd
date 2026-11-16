@@ -1,5 +1,7 @@
 # GAASD 服务器状态
 
+阿里云 Windows 每 30 秒经 VPN 采集 16 卡 PPU 计算节点的状态。页面展示每卡利用率、显存、温度、功耗和计算进程，也可查看主机 CPU、内存、磁盘、网络及历史趋势。[实时监控](https://www.ai-cbdes-rule.com/gaasd/status-ppu) · [部署与 SSH 访问说明](ops/ppu-monitor/README.md)
+
 2026-10-31 已接入四台 RTX PRO 6000。/status1 有 5 张开发机器卡片，/status5 可按编号选择并显示对应序列号。采集路由、版本及挂载点见[四机接入记录](docs/pro6000-four-20261031.md)。
 
 入口：[https://gaasd.com/status](https://gaasd.com/status)。与 `/statistics` 使用同一管理员账号、同一密码和同一 HTTP Basic 认证域，不新增账户。两页顶部可互相跳转，页面、静态脚本和状态接口均要求登录。

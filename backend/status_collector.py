@@ -150,12 +150,16 @@ def tcp_summary():
 
 
 def service_rows(profile="cloud"):
+    units = {
+        "cloud": SERVICES,
+        "ppu": ["sshd.service", "containerd.service"],
+    }.get(profile, ["ssh.service", "docker.service"])
     try:
         result = subprocess.run(
             [
                 "systemctl",
                 "show",
-                *(SERVICES if profile == "cloud" else ["ssh.service", "docker.service"]),
+                *units,
                 "--no-pager",
                 "--property=Id,ActiveState,SubState,UnitFileState,Result,NextElapseUSecRealtime",
             ],

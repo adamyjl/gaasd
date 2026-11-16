@@ -15,6 +15,22 @@ from werkzeug.security import generate_password_hash
 GIB = 1024**3
 
 
+def test_ppu_history_requires_all_sixteen_devices(tmp_path):
+    now = stamp("2026-11-16T12:00:00")
+    data = sample(now)
+    store = UsageStore(tmp_path / "ppu.sqlite3", gpu_count=16, read_only_web=True)
+    assert not store.record(data)
+    data["gpu"]["devices"] += [dict(device, index=device["index"] + 8)
+                               for device in data["gpu"]["devices"]]
+    assert store.record(data)
+    assert not store.record(data)
+    for group in ("day", "week"):
+        result = report(store.path, group=group, count=1, now=now + 30, gpu_count=16)
+        assert result["expected_gpus"] == 16
+        assert result["summary"]["sample_count"] == 1
+        assert result["summary"]["avg_capacity_bytes"] == 16 * 80 * GIB
+
+
 def stamp(value):
     return datetime.fromisoformat(value).replace(tzinfo=SHANGHAI).timestamp()
 

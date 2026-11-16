@@ -6,6 +6,8 @@
 
 ## 保存范围
 
+- [阿里云 Windows 与 PPU 监控](../ops/ppu-monitor/README.md)包含网页构建、采集程序、Caddy 路由发布、开机任务和 SSH 连通性检查。实时状态和历史采样保存在阿里云。
+
 - `site/` 中的 HTML、CSS、JavaScript 与文本 SVG 图标：英文首页、中文首页、隐私页、播放器和统计采集。
 - `backend/` 中的 Python、管理页面、测试、依赖清单，以及地区库的来源和许可证说明。
 - `scripts/`、`tests/`、根目录构建/检查配置、`package-lock.json` 和维护文档。

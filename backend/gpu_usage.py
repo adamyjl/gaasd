@@ -22,13 +22,13 @@ def finite(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
-def aggregate(snapshot):
+def aggregate(snapshot, gpu_count=GPU_COUNT):
     gpu = snapshot.get("gpu") or {}
     devices = gpu.get("devices") or []
     stamp = snapshot.get("generated_at")
-    if not gpu.get("available") or len(devices) != GPU_COUNT or not finite(stamp) or stamp <= 0:
+    if not gpu.get("available") or len(devices) != gpu_count or not finite(stamp) or stamp <= 0:
         return None
-    if {item.get("index") for item in devices} != set(range(GPU_COUNT)):
+    if {item.get("index") for item in devices} != set(range(gpu_count)):
         return None
     for item in devices:
         compute, used, total = (
@@ -41,24 +41,26 @@ def aggregate(snapshot):
     return (
         int(stamp // INTERVAL),
         stamp,
-        sum(item["utilization_percent"] for item in devices) / GPU_COUNT,
+        sum(item["utilization_percent"] for item in devices) / gpu_count,
         sum(item["memory_used"] for item in devices),
         sum(item["memory_total"] for item in devices),
     )
 
 
 class UsageStore:
-    def __init__(self, path):
+    def __init__(self, path, gpu_count=GPU_COUNT, read_only_web=False):
         self.path = Path(path)
+        self.gpu_count = gpu_count
+        self.read_only_web = read_only_web
         self.pruned_day = None
 
     def record(self, snapshot):
-        row = aggregate(snapshot)
+        row = aggregate(snapshot, self.gpu_count)
         if row is None:
             return False
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(self.path, timeout=3)) as db, db:
-            db.execute("PRAGMA journal_mode=WAL")
+            db.execute("PRAGMA journal_mode=DELETE" if self.read_only_web else "PRAGMA journal_mode=WAL")
             db.execute("""CREATE TABLE IF NOT EXISTS samples (
                 slot INTEGER PRIMARY KEY, timestamp REAL NOT NULL,
                 compute REAL NOT NULL, memory_used INTEGER NOT NULL,
@@ -129,7 +131,7 @@ def bucket(row, start, end, now):
     return values
 
 
-def report(path, group="day", count=14, through=None, now=None):
+def report(path, group="day", count=14, through=None, now=None, gpu_count=GPU_COUNT):
     now = time.time() if now is None else now
     count, start_date, period = calendar_range(group, count, through, now)
     start = int(start_date.timestamp())
@@ -168,7 +170,7 @@ def report(path, group="day", count=14, through=None, now=None):
         timezone="Asia/Shanghai",
         interval_seconds=INTERVAL,
         retention_days=RETENTION_DAYS,
-        expected_gpus=GPU_COUNT,
+        expected_gpus=gpu_count,
         generated_at=now,
         first_sample_at=first,
         last_sample_at=last,

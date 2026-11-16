@@ -24,6 +24,7 @@ GAASD（Graphic AI-Augmented Software Developer）宣传网站及其访问统计
 | `https://gaasd.com/status3`         | 苏州 Windows 硬件、温度、每核 CPU、GPU、软件资源及网络/磁盘监控 | 同一管理员 |
 | `https://gaasd.com/status4`         | 苏州 8×RTX 4090 / 8×RTX 5090 切换、实时指标及独立日/周历史 | 同一管理员 |
 | `https://gaasd.com/status5`         | [清华办公室四台 RTX PRO 6000 切换](docs/pro6000-four-20261031.md)：硬件、实时资源、GPU 与独立 24 小时趋势 | 同一管理员 |
+| [阿里云 PPU 状态页](https://www.ai-cbdes-rule.com/gaasd/status-ppu) | 16 卡 ZW810E 实时监控、24 小时趋势和按日／周统计。[SSH 入口与运维说明](ops/ppu-monitor/README.md) | 同一管理员 |
 | `https://gaasd.com/analysis`        | CPU/GPU 性能与容量图表、每半小时 AI 分析三台 GPU 的任务、历史与费用 | 同一管理员 |
 | `https://gaasd.com/healthz`         | Nginx 存活响应                                                 | 公开       |
 
