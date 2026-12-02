@@ -6,6 +6,8 @@
 
 ## 保存范围
 
+- `ops/ssh-relays/` 统一索引全部 SSH 路线与客户端别名；`scripts/setup-office-tunnel.py` 覆盖原办公室、四台 PRO6000、现场工控机、HIL 与幻16。`docs/ssh-relays.md` 登记端口、依赖、登录命令和带日期的核验结果；本次新增部署见 `docs/relay-updates-20261202.md`。只保存通用模板和说明，不上传公钥授权清单、known_hosts 或完整生产配置。
+
 - [阿里云 Windows 与 PPU 监控](../ops/ppu-monitor/README.md)包含网页构建、采集程序、Caddy 路由发布、开机任务和 SSH 连通性检查。实时状态和历史采样保存在阿里云。
 
 - `site/` 中的 HTML、CSS、JavaScript 与文本 SVG 图标：英文首页、中文首页、隐私页、播放器和统计采集。

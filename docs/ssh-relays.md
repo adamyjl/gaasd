@@ -1,6 +1,8 @@
 # SSH 中转入口与源码维护
 
-核验日期：2026-10-21（北京时间）。腾讯云 `49.232.60.144` 作为公共跳板，下面各路线独立运行。登录目标与云端专用隧道账户是两类账号：人员连接时先认证云端 `ubuntu`，再认证目标用户。
+最近核验：2026-12-02（北京时间）。腾讯云 `49.232.60.144` 作为公共跳板；已登记 **11 条 SSH 反向通道、1 条监控 HTTP 通道**。A100 的 OpenVPN 路线、阿里云 PPU 的 VPN 跳板也列在本文，二者不计入反向通道数量。
+
+人员连接时先认证腾讯云 `ubuntu`，再认证目标用户；保持两端公钥授权。隧道服务使用各自独立的受限账户与密钥。全部源码索引、Linux profile、恢复步骤及完整客户端配置见 [SSH 运维入口](../ops/ssh-relays/README.md)。HIL 和幻16的新增记录见 [2026-12-02 汇总](relay-updates-20261202.md)。
 
 ## 端口分配
 
@@ -8,18 +10,43 @@
 | --- | --- | --- | --- | --- |
 | 原办公室 Ubuntu 3060 Ti | `127.0.0.1:2222` → 开发机 `192.168.0.37:22` | `tsari` | Ubuntu 主动连接 / `gaasd-office-tunnel` | `ops/office-tunnel/` |
 | 原办公室硬件监控 | `127.0.0.1:18765` → 同机 `127.0.0.1:8765` | 网页管理员 | 与上一条共用 Ubuntu 隧道 | `ops/office-tunnel/nginx-status2.conf` |
-| 苏州内网 8 卡 RTX 5090 | `127.0.0.1:2223` → `192.168.1.111:22` | `user001` | 苏州 Windows 主动连接 / `gaasd-tsari-relay` | `ops/windows-ssh-relays/` |
-| 苏州 Windows 中转机 | `127.0.0.1:2224` → 中转机 `127.0.0.1:22` | `tsari` | 同一 Windows 独立连接 / `gaasd-windows-relay` | `ops/windows-ssh-relays/` |
-| 苏州内网 8 卡 RTX 4090 | `127.0.0.1:2225` → `192.168.1.19:22` | `centos` | 同一 Windows 独立连接 / `gaasd-4090-relay` | `ops/windows-ssh-relays/` |
+| 研究院内网 8 卡 RTX 5090 | `127.0.0.1:2223` → `192.168.1.111:22` | `user001` | 苏州 Windows 主动连接 / `gaasd-tsari-relay` | `ops/windows-ssh-relays/` |
+| 研究院 Windows 中转机 | `127.0.0.1:2224` → 中转机 `127.0.0.1:22` | `tsari` | 同一 Windows 独立连接 / `gaasd-windows-relay` | `ops/windows-ssh-relays/` |
+| 研究院内网 8 卡 RTX 4090 | `127.0.0.1:2225` → `192.168.1.19:22` | `centos` | 同一 Windows 独立连接 / `gaasd-4090-relay` | `ops/windows-ssh-relays/` |
 | 清华办公室 RTX PRO 6000 | `127.0.0.1:2226` → 开发机本地 `127.0.0.1:22` | `lenovo` | 开发机主动连接 / `gaasd-pro6000-tunnel` | `ops/pro6000-tunnel/` |
 | 清华办公室 RTX PRO 6000 · 02 | `127.0.0.1:2227` → 第二台本地 `127.0.0.1:22` | `lenovo` | 第二台主动连接 / `gaasd-pro6000-02-tunnel` | `ops/pro6000-tunnel/` |
 | 清华办公室 RTX PRO 6000 · 03 | 127.0.0.1:2228 → 工作站 22 | lenovo | 第三台主动连接 / gaasd-pro6000-03-tunnel | ops/pro6000-tunnel/ |
 | 清华办公室 RTX PRO 6000 · 04 | 127.0.0.1:2229 → 工作站 22 | lenovo | 第四台主动连接 / gaasd-pro6000-04-tunnel | ops/pro6000-tunnel/ |
+| 现场车端工控机 | `127.0.0.1:2230` → 工控机本地 `127.0.0.1:22` | `sunclouder` | 工控机主动连接 / `gaasd-field-tunnel` | `scripts/setup-office-tunnel.py --profile field`，复用 `ops/pro6000-tunnel/` 的 SSH 模板 |
+| RTX 4090 HIL 台架 | `127.0.0.1:2231` → 台架本地 `127.0.0.1:22` | `abc` | 台架主动连接 / `gaasd-hil4090-tunnel` | 同一安装器 `--profile hil4090`、同一 SSH 模板 |
+| 幻16笔记本 | `127.0.0.1:2232` → 笔记本本地 `127.0.0.1:22` | `adam` | 笔记本主动连接 / `gaasd-huan16-tunnel` | 同一安装器 `--profile huan16`、同一 SSH 模板 |
 | 清华内网 8 卡 A100 | 云端 OpenVPN → `192.168.2.201:2202` | `aiusr` | 原 OpenVPN 路线，无新增云端回环端口 | 原部署及 `STATUS.md` |
+| 16 卡 PPU（非反向通道） | 阿里云 `47.110.142.63:22` → VPN 内 `172.30.61.195:22224` → `172.25.17.33:22` | `Administrator` → `root` → `root` | 阿里云 Windows 奇安信 VPN + SSH ProxyJump | `ops/ppu-monitor/` |
+
+### 2026-12-02 连通性快照
+
+| 云端端口 / 路线 | 本次只读核验结果 |
+| --- | --- |
+| 2222 / 3060 Ti | 免密登录成功，hostname `tsari` |
+| 2223 / 研究院 8×5090 | 免密登录成功，hostname `tsari-server` |
+| 2224 / 研究院 Windows | 免密登录成功，hostname `DESKTOP-9TOSVU4` |
+| 2225 / 研究院 8×4090 | 免密登录成功，hostname `localhost.localdomain` |
+| 2226 / PRO6000 01 | 免密登录成功，hostname `lenovo-ThinkStation-P3-Tower-Gen-2` |
+| 2227、2228、2229 / PRO6000 02–04 | 已配置、端口保留；本次没有云端监听，未验证端到端登录 |
+| 2230 / 现场工控机 | 免密登录成功，hostname `owo` |
+| 2231 / HIL 台架 | 已配置、端口保留；本次没有云端监听。2026-11-29 部署时免密登录及自动重连通过 |
+| 2232 / 幻16 | 免密登录成功，hostname `adam`；本日自动重连测试通过 |
+| 18765 / 3060 Ti HTTP | 回环上游返回 HTTP 200 |
+| A100 / OpenVPN | 免密登录成功，hostname `user` |
+| 阿里云 / PPU 路线 | 本机到阿里云公网 22 本次连接超时，未继续验证 PPU；保留此前已验证配置。不能据此判断 PPU 本身离线 |
+
+没有云端监听不等于配置被删除，也不足以判断目标机器关机、休眠还是断网。上述状态仅为本次检查快照，当前状态应重新检查。
+
+另发现 `127.0.0.1:22443` 和 `127.0.0.1:22445` 正由腾讯云 `ubuntu` 的 SSH 会话提供反向监听；仓库未找到其目标映射，云端监听本身不能还原客户端 `-R` 的目标地址。二者登记为**用途待核对、不可占用**，不归并到已知 HIL/PPU 等机器，本次未修改或停止。
 
 四台 PRO 6000 的当前地址、SSH 用法及硬件记录见[四机接入表](pro6000-four-20261031.md)。
 
-2222–2229、18765 均只监听云端回环地址。`/status2/` 仍是原 3060 Ti 监控，`/status` 的内网选择仍是 A100。2026-10-20 另加 `/status1` 六机总览、`/status3` Windows 监控、`/status4` 苏州 GPU 监控；新采集复用这些路线及独立受限公钥，不修改中转任务或端口，见 [监控部署记录](fleet-monitor-20261020.md)。
+2222–2232、18765 均分配为云端回环监听。`/status2/` 仍是原 3060 Ti 监控，`/status` 的内网选择仍是 A100。2026-10-20 另加 `/status1` 六机总览、`/status3` Windows 监控、`/status4` 苏州 GPU 监控；新采集复用这些路线及独立受限公钥，不修改中转任务或端口，见 [监控部署记录](fleet-monitor-20261020.md)。
 
 **型号核对：** `192.168.1.111` / `tsari-server` 实测 8 张 **RTX 5090**，每张 32607 MiB。用户随后指定的 `192.168.1.19` / `localhost.localdomain` 是另一台机器，实测 8 张 **RTX 4090**，每张 24564 MiB。两台机器和入口分别保留，不把原 2223 改指向新机器。
 
@@ -38,23 +65,40 @@
 2026-10-27 新增 [A100 ↔ 5090 数据交换 Demo](../ops/data-transfer-demo/README.md)：A100 的两枚独立受限密钥仅用于云端固定桥接到原 2223，以及 5090 独立目录内的 rsync。没有新增端口或修改下列登录方式；仍依赖 Windows 中转在线。该通道默认 128 KiB/s，较高速传输时曾观察到新 SSH 握手超时，详见 [带宽与稳定性报告](data-transfer-demo-20261027.md)。
 
 ```sh
-# 苏州 Windows 中转电脑
+# 研究院 Windows 中转电脑
 ssh -J ubuntu@49.232.60.144 -p 2224 tsari@127.0.0.1
 
-# 苏州内网 8 卡 RTX 5090
+# 研究院内网 8 卡 RTX 5090
 ssh -J ubuntu@49.232.60.144 -p 2223 user001@127.0.0.1
 
-# 苏州内网 8 卡 RTX 4090
+# 研究院内网 8 卡 RTX 4090
 ssh -J ubuntu@49.232.60.144 -p 2225 centos@127.0.0.1
 
 # 原办公室 Ubuntu 3060 Ti
 ssh -J ubuntu@49.232.60.144 -p 2222 tsari@127.0.0.1
 
+# 现场车端工控机（2026-11-09 接入）
+ssh -J ubuntu@49.232.60.144 -p 2230 sunclouder@127.0.0.1
+
 # 清华办公室 PRO 6000
 ssh -J ubuntu@49.232.60.144 -p 2226 lenovo@127.0.0.1
 
+# 清华办公室 PRO 6000 02 / 03 / 04
+ssh -J ubuntu@49.232.60.144 -p 2227 lenovo@127.0.0.1
+ssh -J ubuntu@49.232.60.144 -p 2228 lenovo@127.0.0.1
+ssh -J ubuntu@49.232.60.144 -p 2229 lenovo@127.0.0.1
+
+# RTX 4090 HIL 台架
+ssh -J ubuntu@49.232.60.144 -p 2231 abc@127.0.0.1
+
+# 幻16笔记本
+ssh -J ubuntu@49.232.60.144 -p 2232 adam@127.0.0.1
+
 # 原清华 A100
 ssh -J ubuntu@49.232.60.144 -p 2202 aiusr@192.168.2.201
+
+# 阿里云 Windows + VPN 内跳板 + 16 卡 PPU
+ssh -J Administrator@47.110.142.63,root@172.30.61.195:22224 root@172.25.17.33
 ```
 
 每条路线的目标公钥授权彼此独立。不要把隧道专用私钥拿来当人员登录密钥，也不要因新建别名而关闭主机密钥校验。可选客户端配置见 [SSH 模板](../ops/windows-ssh-relays/config/client-ssh.example.conf)，应审阅后合并，不能覆盖个人现有 `~/.ssh/config`。

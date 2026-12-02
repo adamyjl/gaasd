@@ -15,7 +15,21 @@ import shutil
 import subprocess
 from pathlib import Path
 
-PRO_PORTS = {"pro6000": 2226, "pro6000-02": 2227, "pro6000-03": 2228, "pro6000-04": 2229}
+SSH_ONLY_PORTS = {
+    "pro6000": 2226,
+    "pro6000-02": 2227,
+    "pro6000-03": 2228,
+    "pro6000-04": 2229,
+    "field": 2230,
+    "hil4090": 2231,
+    "huan16": 2232,
+}
+
+SSH_ONLY_DESCRIPTIONS = {
+    "field": "field IPC SSH reverse tunnel",
+    "hil4090": "HIL RTX 4090 SSH reverse tunnel",
+    "huan16": "Huan16 laptop SSH reverse tunnel",
+}
 
 ACCOUNT = "gaasd-office-tunnel"
 HOME_DIR = Path("/var/lib/gaasd-office-tunnel")
@@ -71,7 +85,7 @@ def backup(path):
 def main():
     global ACCOUNT, HOME_DIR, CONF, UNIT
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--profile", choices=["office", *PRO_PORTS], default="office")
+    parser.add_argument("--profile", choices=["office", *SSH_ONLY_PORTS], default="office")
     parser.add_argument(
         "phase", choices=["office-prepare", "cloud-authorize", "office-start", "cloud-web"]
     )
@@ -79,9 +93,9 @@ def main():
     parser.add_argument("--public-key", type=Path)
     parser.add_argument("--host-key", type=Path)
     args = parser.parse_args()
-    if args.profile.startswith("pro6000"):
+    if args.profile in SSH_ONLY_PORTS:
         if args.phase == "cloud-web":
-            raise SystemExit("PRO 6000 uses the existing authenticated status backend")
+            raise SystemExit("This profile only provisions an SSH tunnel")
         ACCOUNT = f"gaasd-{args.profile}-tunnel"
         HOME_DIR = Path("/var/lib") / ACCOUNT
         CONF = Path("/etc") / ACCOUNT
@@ -90,10 +104,14 @@ def main():
 
     def template(name):
         text = (args.source / name).read_text()
-        if args.profile in PRO_PORTS:
+        if args.profile in SSH_ONLY_PORTS:
             text = text.replace("gaasd-pro6000-tunnel", ACCOUNT)
             text = text.replace("PRO6000 TUNNEL", f"{args.profile.upper()} TUNNEL")
-            text = text.replace(":2226", f":{PRO_PORTS[args.profile]}")
+            text = text.replace(":2226", f":{SSH_ONLY_PORTS[args.profile]}")
+            if args.profile in SSH_ONLY_DESCRIPTIONS:
+                text = text.replace(
+                    "PRO 6000 SSH reverse tunnel", SSH_ONLY_DESCRIPTIONS[args.profile]
+                )
         return text
 
     if os.geteuid() != 0:
@@ -133,7 +151,7 @@ def main():
         ssh_dir.mkdir(mode=0o700, exist_ok=True)
         os.chown(ssh_dir, user.pw_uid, user.pw_gid)
         authorized = ssh_dir / "authorized_keys"
-        ports = [PRO_PORTS[args.profile]] if args.profile in PRO_PORTS else [2222, 18765]
+        ports = [SSH_ONLY_PORTS[args.profile]] if args.profile in SSH_ONLY_PORTS else [2222, 18765]
         options = ",".join(f'permitlisten="127.0.0.1:{port}"' for port in ports)
         line = "restrict,port-forwarding," + options + " " + key + "\n"
         if authorized.exists() and authorized.read_text() != line:
@@ -174,9 +192,7 @@ def main():
         unit = Path("/etc/systemd/system") / UNIT
         if unit.exists():
             backup(unit)
-        unit_template = (
-            "gaasd-pro6000-tunnel.service" if args.profile.startswith("pro6000") else UNIT
-        )
+        unit_template = "gaasd-pro6000-tunnel.service" if args.profile in SSH_ONLY_PORTS else UNIT
         save(unit, template(unit_template))
         run("systemd-analyze", "verify", str(unit))
         run("systemctl", "daemon-reload")

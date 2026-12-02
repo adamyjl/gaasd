@@ -8,6 +8,8 @@ GAASD（Graphic AI-Augmented Software Developer）宣传网站及其访问统计
 
 ## 1. 入口与当前版本
 
+2026-12-02 已汇总全部 SSH 反向通道及 A100 / PPU 跳板路线，补齐现场工控机、4090 HIL 台架和幻16的安装 profile。请从 [最新端口与连通性总表](docs/ssh-relays.md)、[安装 / 恢复说明和客户端别名](ops/ssh-relays/README.md) 查阅；代码推送不会自动部署或重启现有服务。
+
 当前双语 CBDES 页面已发布至正式域名，见 [2026-09-28 发布记录](docs/production-20260928.md)；方向 01 于 2026-09-29 更新两段视频，见 [方向 01 更新记录](docs/platform-20260929.md)。独立 Pages 预览及维护方式见 [设计评审说明](docs/why-cbdes-review.md)。源码仍在功能分支；正式发布不自动合并 main。
 
 | 地址                                | 内容                                                           | 权限       |
