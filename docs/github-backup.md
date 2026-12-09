@@ -6,7 +6,9 @@
 
 ## 保存范围
 
-- `ops/ssh-relays/` 统一索引全部 SSH 路线与客户端别名；`scripts/setup-office-tunnel.py` 覆盖原办公室、四台 PRO6000、现场工控机、HIL 与幻16。`docs/ssh-relays.md` 登记端口、依赖、登录命令和带日期的核验结果；本次新增部署见 `docs/relay-updates-20261202.md`。只保存通用模板和说明，不上传公钥授权清单、known_hosts 或完整生产配置。
+- `ops/ssh-relays/` 统一索引全部 SSH 路线与客户端别名；`scripts/setup-office-tunnel.py` 覆盖原办公室、四台 PRO6000、现场工控机、HIL 与幻16。`docs/ssh-relays.md` 登记端口、依赖、登录命令和带日期的核验结果；本次新增部署见 `docs/relay-updates-20261202.md`。只保存通用模板和说明，不上传完整 `authorized_keys`、known_hosts 或完整生产配置。
+
+- [SSH 公钥命名与机器授权清单](ssh-public-key-inventory.md)：按 2026-12-09 用户要求增加公钥元数据盘点，保存命名、算法、完整 SHA256 指纹、原注释、账户映射、限制摘要及未核验项。实际已读授权与历史线索分开；不包含公钥 Base64 正文、私钥、密码或完整运行配置。
 
 - [阿里云 Windows 与 PPU 监控](../ops/ppu-monitor/README.md)包含网页构建、采集程序、Caddy 路由发布、开机任务和 SSH 连通性检查。实时状态和历史采样保存在阿里云。
 
